@@ -410,6 +410,7 @@ private class PdfLayout(val report: StatsReport, val doc: PdfDocument?, val tota
             c?.drawText(label, lx + 13f, y + 10f, paint(8.5f))
             lx += 13f + paint(8.5f).measureText(label) + 16f
         }
+        c?.drawText("Runs per day", W - MARGIN, y + 10f, paint(7.5f, Ink.TEXT_2, align = Paint.Align.RIGHT))
         y += 18f
         val left = MARGIN + 44f
         val right = W - MARGIN - 8f
@@ -444,7 +445,6 @@ private class PdfLayout(val report: StatsReport, val doc: PdfDocument?, val tota
             if (k % every == 0 || k == days.lastIndex)
                 c?.drawText(dayLabel(day), left + slot * (k + 0.5f), base + 11f, paint(7.5f, Ink.TEXT_2, align = Paint.Align.CENTER))
         }
-        c?.drawText("Runs per day", MARGIN, top - 2f + 0f, paint(7.5f, Ink.TEXT_2))
         y = base + 24f
     }
 
