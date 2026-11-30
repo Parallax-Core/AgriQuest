@@ -84,6 +84,7 @@ fun PlantDetailsScreenContent(modifier: Modifier = Modifier, uiState: AgriQuestU
                     style = MaterialTheme.typography.bodySmall, color = AppTextColor)
                 PixelButton("Download statistics", onDownloadStats, Modifier.fillMaxWidth())
             }
+            CareGuidePanel(com.agriquest.ui.components.LocalPlantSpecies.current, uiState.plant.growthStage)
         }
     }
     if (editingDate) AlertDialog(onDismissRequest = { editingDate = false }, title = { Text("When were the seeds sown?") },
@@ -201,5 +202,26 @@ fun MoistureHistoryChartCanvas(history: List<MoistureHistoryEntry>, modifier: Mo
             }
             drawPath(path, Color(0xFF318CAD), style = Stroke(2.dp.toPx()))
         }
+    }
+}
+
+
+/** Cultural management: this stage's care tasks for the crop (tentative content, no XP). */
+@Composable
+private fun CareGuidePanel(species: com.agriquest.domain.model.PlantSpecies, stage: PlantGrowthStage) {
+    PixelPanel {
+        PixelHeading("Care Guide", trailing = {
+            if (com.agriquest.domain.model.CareGuide.PROVISIONAL) PixelChip("Draft")
+        })
+        Text("${species.label} · ${stage.displayName}: what to do this week.",
+            style = MaterialTheme.typography.labelMedium, color = AppTextColor)
+        com.agriquest.domain.model.CareGuide.tipsFor(species, stage).forEach { tip ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PixelChip(tip.category.label)
+                Text(tip.text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = AppTextColor)
+            }
+        }
+        Text("These tasks can't be checked by the sensors, so they don't give XP. Add a journal note when you do one.",
+            style = MaterialTheme.typography.labelSmall, color = AppTextColor)
     }
 }
