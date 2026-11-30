@@ -10,5 +10,9 @@ enum class PlantSpecies(val key: String, val label: String) {
     }
 }
 
-/** Most plants one account can own; the server enforces the same limit. */
+/**
+ * Default plants per account, used until the server's setting is read (or if the server is older).
+ * The real limit is the server setting app_settings.max_plants_per_account, so it can be raised
+ * without an app update (see supabase/migrations/20261130120000_adjustable_plant_limit.sql).
+ */
 const val MAX_PLANTS_PER_ACCOUNT = 2

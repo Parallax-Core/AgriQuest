@@ -55,3 +55,16 @@ Replace them with final art using the same names and 166×210 size (see `art-gui
 
 - The AI leaf scan model is trained on tomato leaves only.
 - The two plants share the outfits, so a hat worn by Plant A is also worn by Plant B.
+
+## Raising the plant limit (CUAIst-test)
+
+The limit is a server setting, so it can be raised without an app update:
+
+1. Run `supabase/migrations/20261130120000_adjustable_plant_limit.sql` once. It adds `public.app_settings` with `max_plants_per_account = 2`.
+2. To allow more plants, run:
+   ```sql
+   update public.app_settings set int_value = 3 where key = 'max_plants_per_account';
+   ```
+3. The app reads the limit at login: the "+ Add plant" chip appears until the account reaches it, and the database rejects any plant over the limit.
+
+One ESP32 board serves 2 plants (slots 1 and 2), so plants 3 and 4 need a second board. Before the migration runs, the app falls back to 2.

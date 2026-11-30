@@ -90,8 +90,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val session = loginSession ?: throw AuthException("Please log in again.")
         val trimmed = name.trim()
         if (trimmed.isEmpty() || trimmed.length > 40) throw AuthException("Give your plant a name of 1 to 40 characters.")
-        if ((mutableRepository.value?.ownedPlants?.size ?: 0) >= MAX_PLANTS_PER_ACCOUNT)
-            throw AuthException("You can have at most $MAX_PLANTS_PER_ACCOUNT plants.")
+        val limit = mutableRepository.value?.maxPlants ?: MAX_PLANTS_PER_ACCOUNT
+        if ((mutableRepository.value?.ownedPlants?.size ?: 0) >= limit)
+            throw AuthException("You can have at most $limit plants.")
         val newId = SupabasePlantApi(session).addPlant(species, trimmed)
         val current = mutableRepository.value
         current?.flushSync()

@@ -1,5 +1,7 @@
 package com.agriquest.ui.components
 
+import androidx.compose.foundation.horizontalScroll
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +41,7 @@ import com.agriquest.ui.theme.AppTextColor
 
 /**
  * "A · Flora" / "B · Aubrey" chips in the top bar. Tapping the other plant switches to it;
- * "+ Add plant" appears while the account has fewer than [MAX_PLANTS_PER_ACCOUNT] plants.
+ * "+ Add plant" appears while the account has fewer than [maxPlants] plants (server setting).
  */
 @Composable
 fun PlantSwitcher(
@@ -48,10 +50,13 @@ fun PlantSwitcher(
     busy: Boolean,
     onSwitch: (String) -> Unit,
     onAdd: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxPlants: Int = MAX_PLANTS_PER_ACCOUNT
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        plants.take(MAX_PLANTS_PER_ACCOUNT).forEachIndexed { index, plant ->
+    // Scrolls sideways if a higher limit allows more plants than fit.
+    Row(modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        plants.take(maxPlants).forEachIndexed { index, plant ->
             val selected = plant.plantId == currentPlantId
             Surface(
                 onClick = { if (!selected && !busy) onSwitch(plant.plantId) },
@@ -64,7 +69,7 @@ fun PlantSwitcher(
                     style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (plants.size < MAX_PLANTS_PER_ACCOUNT) {
+        if (plants.size < maxPlants) {
             Surface(onClick = { if (!busy) onAdd() }, shape = RoundedCornerShape(50), color = AppAccentBackground,
                 contentColor = AppHighlightBackground, border = BorderStroke(1.dp, AppHighlightBackground)) {
                 Text("+ Add plant", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium)

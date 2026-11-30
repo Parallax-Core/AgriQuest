@@ -126,6 +126,9 @@ class SupabasePlantApi(
         return JSONArray("[$raw]").getString(0)
     }
 
+    /** Plants allowed per account, from the server setting (raise it there, no app update needed). */
+    suspend fun maxPlantsPerAccount(): Int = request("rpc/max_plants_per_account", "POST", "{}").trim().toInt().coerceIn(1, 20)
+
     suspend fun listDevices(): List<OwnedEsp32Device> {
         val data = rows("devices?owner_id=eq.$userFilter&select=id,plant_id,plant_b_id&order=created_at.asc")
         return (0 until data.length()).map { data.getJSONObject(it).let { device ->

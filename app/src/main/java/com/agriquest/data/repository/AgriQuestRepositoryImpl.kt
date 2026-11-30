@@ -110,6 +110,9 @@ class AgriQuestRepositoryImpl(
                 accountApi = api, accountId = session.userId, plantId = cloud.plantId,
                 esp32BleManager = Esp32BleManager(app), ownedPlants = plants, wardrobeStore = accountStore)
             try { repository.initialized.await() } catch (e: Exception) { repository.close(); throw e }
+            try { repository.maxPlants = api.maxPlantsPerAccount() }
+            catch (e: CancellationException) { repository.close(); throw e }
+            catch (_: Exception) { /* Older server without the setting: keep the default limit. */ }
             try { repository._loginDays.value = api.recordAccountLogin() }
             catch (e: CancellationException) { repository.close(); throw e }
             catch (_: Exception) { /* Fail closed without blocking authentication/progress. */ }
@@ -118,6 +121,10 @@ class AgriQuestRepositoryImpl(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Plants this account may own (server setting; defaults to [MAX_PLANTS_PER_ACCOUNT]). */
+    @Volatile var maxPlants: Int = com.agriquest.domain.model.MAX_PLANTS_PER_ACCOUNT
+        private set
     private val _syncStatus = MutableStateFlow(ProgressSyncStatus.SAVED)
     val syncStatus = _syncStatus.asStateFlow()
     private val _loginDays = MutableStateFlow(0)

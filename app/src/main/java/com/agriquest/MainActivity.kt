@@ -106,7 +106,7 @@ private fun AccountDashboard(repository: AgriQuestRepositoryImpl, authViewModel:
                 verticalAlignment = Alignment.CenterVertically) {
                 PlantSwitcher(plants = repository.ownedPlants, currentPlantId = repository.currentPlantId,
                     busy = authState.plantBusy, onSwitch = authViewModel::switchPlant, onAdd = { addingPlant = true },
-                    modifier = Modifier.weight(1f))
+                    modifier = Modifier.weight(1f), maxPlants = repository.maxPlants)
                 TextButton(onClick = { confirmingLogout = true }, colors = ButtonDefaults.textButtonColors(contentColor = AppCardBackground)) { Text("Log Out") }
             }
         }
