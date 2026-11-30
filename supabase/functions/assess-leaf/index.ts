@@ -5,7 +5,7 @@
 //                       '--result--> public.leaf_scans (the player's AI scan history)
 //
 // GET  = wake the Render model (its free plan sleeps after 15 idle minutes).
-// POST = multipart form: "file" (JPEG leaf photo) and "plant_id".
+// POST = multipart form: "file" (JPEG leaf photo), "plant_id" and optional "scan_type" (default "tomato_leaf").
 //
 // Secrets (Supabase > Edge Functions > Secrets): AI_SERVER_URL, AI_API_KEY (Render model key, optional),
 // GEMINI_API_KEY, and optionally GEMINI_MODEL (default gemini-3.5-flash-lite). They never reach the app.
@@ -14,6 +14,9 @@
 const GEMINI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
 const REQUIRED_LOGIN_DAYS = 7; // same rule as the app (AiUnlock.REQUIRED_LOGIN_DAYS)
+// Scan types the app can send. Add a type to READY_SCAN_TYPES once its model is deployed on Render.
+const SCAN_TYPES = ["tomato_leaf", "tomato_fruit", "eggplant_leaf", "eggplant_fruit"];
+const READY_SCAN_TYPES = ["tomato_leaf"];
 
 // Paper, "Choice of generative model": leaf condition only, short practical actions, no chemical
 // products, doses or medical claims, a fixed format of three to four actions.
@@ -69,6 +72,13 @@ Deno.serve(async (request: Request) => {
     if (!(photo instanceof File) || photo.size === 0) return json(400, { code: "no_photo", message: "No leaf photo was sent." });
     if (photo.size > MAX_PHOTO_BYTES) return json(413, { code: "photo_too_big", message: "The photo is too big." });
     if (!/^[0-9a-f-]{36}$/i.test(plantId)) return json(400, { code: "no_plant", message: "No plant was given." });
+
+    // What the player is scanning. Only types with a trained model are accepted; older apps send none (tomato leaf).
+    const scanType = String(form.get("scan_type") ?? "tomato_leaf");
+    if (!SCAN_TYPES.includes(scanType)) return json(400, { code: "bad_scan_type", message: "Unknown scan type." });
+    if (!READY_SCAN_TYPES.includes(scanType)) {
+      return json(422, { code: "model_not_ready", message: "This scan type is coming soon: its AI model isn't trained yet." });
+    }
 
     // 1. Classify the leaf on Render (retry once while Render is still waking up).
     const prediction = await classify(modelUrl, photo);

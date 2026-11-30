@@ -214,7 +214,7 @@ fun DashboardScreen(
             startScan()
         },
         leafScanState = leafScanState,
-        onScanPhoto = { photo -> viewModel.performCameraScan(photo) },
+        onScanPhoto = { photo, type -> viewModel.performCameraScan(photo, type) },
         onWakeAiServer = { viewModel.wakeAiServer() },
         onDismissScanError = { viewModel.dismissScanError() },
         onAddJournalEntry = { note -> viewModel.addJournalEntry(note, JournalCategory.GENERAL) },
@@ -281,7 +281,7 @@ fun DashboardScreenContent(
     onClaimQuest: (String) -> Unit = {},
     onScanForEsp32: () -> Unit = {},
     leafScanState: LeafScanState = LeafScanState(),
-    onScanPhoto: (Uri) -> Unit = {},
+    onScanPhoto: (Uri, com.agriquest.domain.model.ScanType) -> Unit = { _, _ -> },
     onWakeAiServer: () -> Unit = {},
     onDismissScanError: () -> Unit = {},
     onAddJournalEntry: (String) -> Unit = {},

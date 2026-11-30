@@ -60,7 +60,7 @@ fun AiDiagnosticsScreenContent(
     selectedTab: Int = 3,
     onTabSelected: (Int) -> Unit = {},
     scanState: LeafScanState = LeafScanState(),
-    onScanPhoto: (Uri) -> Unit = {},
+    onScanPhoto: (Uri, com.agriquest.domain.model.ScanType) -> Unit = { _, _ -> },
     onWakeServer: () -> Unit = {},
     onDismissScanError: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -90,9 +90,14 @@ fun AiDiagnosticsScreenContent(
     var lastPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     var handledResultId by rememberSaveable { mutableStateOf(scanState.latestResult?.id) }
 
+    // What the player is scanning (asked in a modal before each photo); starts at this plant's leaf.
+    val species = com.agriquest.ui.components.LocalPlantSpecies.current
+    var scanTypeKey by rememberSaveable { mutableStateOf(com.agriquest.domain.model.ScanType.leafOf(species).key) }
+    var choosingFor by remember { mutableStateOf<String?>(null) } // "camera" or "gallery" while the modal is open
+
     fun startScan(photo: Uri) {
         lastPhoto = photo.toString()
-        onScanPhoto(photo)
+        onScanPhoto(photo, com.agriquest.domain.model.ScanType.fromKey(scanTypeKey))
     }
 
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
@@ -116,34 +121,46 @@ fun AiDiagnosticsScreenContent(
         }
     }
 
+    choosingFor?.let { source ->
+        ScanTypeDialog(initial = com.agriquest.domain.model.ScanType.fromKey(scanTypeKey), onDismiss = { choosingFor = null },
+            onChoose = { type ->
+                scanTypeKey = type.key
+                choosingFor = null
+                if (source == "camera") {
+                    val uri = newCaptureUri(context)
+                    captureUri = uri.toString()
+                    try {
+                        takePicture.launch(uri)
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "No camera app found. Choose a photo from the gallery instead.",
+                            Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            })
+    }
+
     AppScreen(uiState, selectedTab, onTabSelected, snackbarHostState, modifier) {
         PixelPageHeader("AI Agro-Assistant", "Diagnostics", uiState)
         val shown = result
         if (shown == null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text("Tomato leaf model · 9 conditions", style = MaterialTheme.typography.labelSmall, color = AppAccentBackground)
+                Text("Last scan type: ${com.agriquest.domain.model.ScanType.fromKey(scanTypeKey).label}",
+                    style = MaterialTheme.typography.labelSmall, color = AppAccentBackground)
             }
             AppCard(tone = CardTone.ACCENT) {
                 Column(Modifier.fillMaxWidth().background(ScanCardGreen).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Rounded.CameraAlt, null, Modifier.size(36.dp), tint = PixelPaleGreen)
-                    Text("SCAN TOMATO LEAF", style = MaterialTheme.typography.titleMedium, color = AppCardBackground)
-                    Text("Take a close, sharp photo of one leaf in good light.",
+                    Text("SCAN A LEAF OR FRUIT", style = MaterialTheme.typography.titleMedium, color = AppCardBackground)
+                    Text("You'll choose what you're scanning first. Take a close, sharp photo in good light.",
                         style = MaterialTheme.typography.bodySmall, color = AppCardBackground)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PixelButton("Take Photo", {
-                            val uri = newCaptureUri(context)
-                            captureUri = uri.toString()
-                            try {
-                                takePicture.launch(uri)
-                            } catch (e: ActivityNotFoundException) {
-                                Toast.makeText(context, "No camera app found. Choose a photo from the gallery instead.",
-                                    Toast.LENGTH_LONG).show()
-                            }
-                        }, Modifier.weight(1f), color = ScanButtonGold, enabled = !scanState.isScanning)
-                        PixelButton("Gallery", {
-                            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, Modifier.weight(1f), color = ScanButtonGold, enabled = !scanState.isScanning)
+                        PixelButton("Take Photo", { choosingFor = "camera" },
+                            Modifier.weight(1f), color = ScanButtonGold, enabled = !scanState.isScanning)
+                        PixelButton("Gallery", { choosingFor = "gallery" },
+                            Modifier.weight(1f), color = ScanButtonGold, enabled = !scanState.isScanning)
                     }
                     if (scanState.isScanning) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = PixelPaleGreen,

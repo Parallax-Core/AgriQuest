@@ -49,3 +49,15 @@ Code: `supabase/functions/assess-leaf/index.ts` (server) and `app/.../data/remot
 ## After it works
 
 Remove `agriquest.aiApiKey` from `local.properties` and rebuild, so the app no longer carries the Render key. (The direct-Render fallback then only works if the model has no key.)
+
+## Scan types (CUAIst-test)
+
+Before each photo, the app asks **What are you scanning?**: Tomato leaf, Tomato fruit, Eggplant leaf or Eggplant fruit.
+
+- Only **Tomato leaf** has a trained model. The other three show "Coming soon" and are never sent, so the app never guesses with the wrong model.
+- The app sends the choice as `scan_type` (e.g. `tomato_leaf`). `assess-leaf` rejects types that aren't ready with HTTP 422. Older apps send no type, which counts as `tomato_leaf`.
+- **When a new model is ready:**
+  1. Deploy it on the AI server, and make the server pick the model by `scan_type`.
+  2. Add the type to `READY_SCAN_TYPES` in `supabase/functions/assess-leaf/index.ts` and redeploy the function.
+  3. Set `modelReady = true` for that type in `app/.../domain/model/ScanType.kt`.
+- Each scan stores its type, so the leaf health statistics and the export can be split by type.

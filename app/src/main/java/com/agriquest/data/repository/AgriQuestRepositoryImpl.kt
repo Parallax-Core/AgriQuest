@@ -1057,14 +1057,16 @@ class AgriQuestRepositoryImpl(
      * Render, asks Gemini for care guidance and saves the scan to the player's history (leaf_scans).
      * Logs the result in Recent Scans. Scanning does not award XP.
      */
-    override suspend fun performCameraScan(photo: Uri): AiScanResult {
+    override suspend fun performCameraScan(photo: Uri, scanType: com.agriquest.domain.model.ScanType): AiScanResult {
+        // Only types with a trained model are sent; the app never guesses with the wrong model.
+        if (!scanType.modelReady) throw java.io.IOException("${scanType.label} scanning is coming soon: its AI model isn't trained yet.")
         requireAiAccess()
         val context = appContext ?: throw IllegalStateException("Leaf scanning needs the app context.")
         val id = "scan_${System.currentTimeMillis()}"
         // Kept in the cache so Recent Scans can show the photo; Android clears it when space runs low.
         val savedPhoto = File(context.filesDir, "accounts/${accountId ?: "preview"}/leaf_photos/$id.jpg")
         val jpeg = withContext(Dispatchers.IO) { LeafPhotoPreparer.prepare(context, photo, savedPhoto) }
-        val assessment = assessLeaf(jpeg)
+        val assessment = assessLeaf(jpeg, scanType)
         val prediction = assessment.prediction
         val heatmapFile = prediction.heatmapPng?.let { png ->
             runCatching {
@@ -1085,7 +1087,8 @@ class AgriQuestRepositoryImpl(
             pathogen = prediction.pathogen,
             heatmapPath = heatmapFile?.absolutePath,
             careActions = assessment.careActions,
-            guidanceUnavailable = assessment.viaServer && assessment.careActions == null
+            guidanceUnavailable = assessment.viaServer && assessment.careActions == null,
+            scanType = scanType.key
         )
         _recentScans.value = listOf(newScan) + _recentScans.value
         dataStore?.saveScans(_recentScans.value)
@@ -1101,12 +1104,12 @@ class AgriQuestRepositoryImpl(
      * Uses the assess-leaf Edge Function when logged in. Until that function is deployed (HTTP 404),
      * falls back to calling Render directly, with the built-in care tips instead of Gemini's.
      */
-    private suspend fun assessLeaf(jpeg: ByteArray): LeafAssessment {
+    private suspend fun assessLeaf(jpeg: ByteArray, scanType: com.agriquest.domain.model.ScanType): LeafAssessment {
         val api = accountApi
         val plant = plantId
         if (api != null && plant != null) {
             try {
-                val result = AssessLeafApi(api.session).assess(jpeg, plant)
+                val result = AssessLeafApi(api.session).assess(jpeg, plant, scanType.key)
                 return LeafAssessment(result.prediction, result.careActions, viaServer = true)
             } catch (_: AssessLeafApi.NotDeployedException) {
                 // Not deployed yet: use the direct Render path below.

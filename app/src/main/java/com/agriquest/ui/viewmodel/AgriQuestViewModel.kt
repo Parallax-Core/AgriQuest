@@ -413,7 +413,7 @@ class AgriQuestViewModel(
      * Sends the leaf photo at [photo] to the AI Leaf Detector and publishes the result,
      * or a readable error, through [leafScanState]. Scans give no XP.
      */
-    fun performCameraScan(photo: Uri) {
+    fun performCameraScan(photo: Uri, scanType: com.agriquest.domain.model.ScanType = com.agriquest.domain.model.ScanType.TOMATO_LEAF) {
         if (_leafScanState.value.isScanning) return
         viewModelScope.launch {
             _leafScanState.update { it.copy(isScanning = true, isSlow = false, error = null) }
@@ -422,7 +422,7 @@ class AgriQuestViewModel(
                 _leafScanState.update { it.copy(isSlow = true) }
             }
             try {
-                val scanResult = repository.performCameraScan(photo)
+                val scanResult = repository.performCameraScan(photo, scanType)
                 _leafScanState.update { it.copy(serverAwake = true, latestResult = scanResult) }
                 _notificationEvents.emit("📸 AI Leaf Scan Complete: ${scanResult.title} (${scanResult.confidence})")
             } catch (e: CancellationException) {

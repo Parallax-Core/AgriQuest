@@ -81,7 +81,8 @@ class AgriQuestDataStore(
                     it.optString("pathogen").takeIf(String::isNotBlank),
                     it.optString("heatmap").takeIf(String::isNotBlank),
                     it.optJSONArray("actions")?.let { a -> (0 until a.length()).map { i -> a.optString(i) } },
-                    it.optBoolean("noGuidance"))
+                    it.optBoolean("noGuidance"),
+                    it.optString("type").takeIf(String::isNotBlank) ?: "tomato_leaf")
             } }
         }.getOrDefault(emptyList())
     }
@@ -160,7 +161,7 @@ class AgriQuestDataStore(
             .put("path", it.imagePath.orEmpty()).put("low", it.lowConfidence).put("pathogen", it.pathogen.orEmpty())
             .put("heatmap", it.heatmapPath.orEmpty())
             .put("actions", it.careActions?.let { a -> JSONArray(a) } ?: JSONObject.NULL)
-            .put("noGuidance", it.guidanceUnavailable)) }
+            .put("noGuidance", it.guidanceUnavailable).put("type", it.scanType)) }
         dataStore.edit { it[KEY_SCANS] = json.toString() }
     }
 

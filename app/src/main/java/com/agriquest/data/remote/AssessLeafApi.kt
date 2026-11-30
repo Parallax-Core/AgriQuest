@@ -17,7 +17,7 @@ import java.net.URL
  * (`leaf_scans`). The model and Gemini keys stay on the server, as the paper requires.
  *
  * - `GET`  wakes the Render model.
- * - `POST` multipart: "file" (JPEG) + "plant_id".
+ * - `POST` multipart: "file" (JPEG) + "plant_id" + "scan_type" (e.g. "tomato_leaf").
  */
 class AssessLeafApi(
     private val session: AuthSession,
@@ -52,10 +52,12 @@ class AssessLeafApi(
         }
     }
 
-    suspend fun assess(jpeg: ByteArray, plantId: String): Assessment = withContext(Dispatchers.IO) {
+    suspend fun assess(jpeg: ByteArray, plantId: String, scanType: String = "tomato_leaf"): Assessment = withContext(Dispatchers.IO) {
         val boundary = "AgriQuestBoundary${System.currentTimeMillis()}"
         val head = ("--$boundary\r\n" +
             "Content-Disposition: form-data; name=\"plant_id\"\r\n\r\n$plantId\r\n" +
+            "--$boundary\r\n" +
+            "Content-Disposition: form-data; name=\"scan_type\"\r\n\r\n$scanType\r\n" +
             "--$boundary\r\n" +
             "Content-Disposition: form-data; name=\"file\"; filename=\"leaf.jpg\"\r\n" +
             "Content-Type: image/jpeg\r\n\r\n").toByteArray(Charsets.UTF_8)

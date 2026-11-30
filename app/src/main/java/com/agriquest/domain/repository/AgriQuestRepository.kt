@@ -170,7 +170,7 @@ interface AgriQuestRepository {
      * adds the diagnosis to Recent Scans and returns it. Scans give no XP.
      * @throws java.io.IOException if the photo can't be read or the server can't be reached.
      */
-    suspend fun performCameraScan(photo: Uri): AiScanResult
+    suspend fun performCameraScan(photo: Uri, scanType: com.agriquest.domain.model.ScanType = com.agriquest.domain.model.ScanType.TOMATO_LEAF): AiScanResult
 
     /**
      * Wakes the AI Leaf Detector server (Render sleeps after 15 idle minutes).

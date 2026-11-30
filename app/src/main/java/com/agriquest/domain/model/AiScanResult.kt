@@ -25,7 +25,9 @@ data class AiScanResult(
     val pathogen: String? = null,
     val heatmapPath: String? = null,
     val careActions: List<String>? = null,
-    val guidanceUnavailable: Boolean = false
+    val guidanceUnavailable: Boolean = false,
+    /** What was scanned (ScanType key, e.g. "tomato_leaf"); older scans are tomato leaves. */
+    val scanType: String = "tomato_leaf"
 ) {
     companion object {
         /** Recent Scans starts empty; entries come from real scans only. */
