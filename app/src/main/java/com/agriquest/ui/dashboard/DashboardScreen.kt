@@ -148,11 +148,11 @@ fun DashboardScreen(
             showConnectGate = false
         }
     }
-    // Download statistics: pick a period, then save as CSV (Android's Save dialog) or share.
+    // Download statistics: pick a period, then save the PDF report (Android's Save dialog) or share it.
     var exportingStats by remember { mutableStateOf(false) }
     var savePeriod by remember { mutableStateOf(com.agriquest.domain.stats.StatsPeriod.LAST_7_DAYS) }
     val statsBusy by viewModel.statsBusy.collectAsStateWithLifecycle()
-    val saveStatsFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+    val saveStatsFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) viewModel.saveStats(context, savePeriod, uri)
     }
     if (exportingStats) com.agriquest.ui.plant.StatsExportDialog(

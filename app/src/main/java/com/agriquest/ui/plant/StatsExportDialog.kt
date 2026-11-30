@@ -25,8 +25,7 @@ import com.agriquest.domain.stats.StatsPeriod
 import com.agriquest.ui.theme.AppTextColor
 
 /**
- * Download statistics: pick a time period, then save the CSV file (Android's Save dialog) or share it.
- * The file opens in Excel or Google Sheets.
+ * Download statistics: pick a time period, then save the PDF report (Android's Save dialog) or share it.
  */
 @Composable
 fun StatsExportDialog(
@@ -42,8 +41,8 @@ fun StatsExportDialog(
         title = { Text("Download statistics") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("$plantName's sensor readings (daily average, min, max and time in range), Water / Fan / Light runs, " +
-                    "leaf and fruit scans, and quests, as a CSV file for Excel or Google Sheets.",
+                Text("A PDF report for $plantName with graphs: sensor readings (daily average, range and time in the " +
+                    "optimal range), Water / Fan / Light runs, scan results, plus tables and quests.",
                     style = MaterialTheme.typography.bodySmall, color = AppTextColor)
                 Column(Modifier.selectableGroup()) {
                     StatsPeriod.entries.forEach { option ->

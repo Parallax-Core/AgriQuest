@@ -81,11 +81,11 @@ class AgriQuestViewModel(
     private val _statsBusy = MutableStateFlow(false)
     val statsBusy: StateFlow<Boolean> = _statsBusy.asStateFlow()
 
-    /** Builds the report and writes it as CSV to [target] (a file the player chose with Android's Save dialog). */
+    /** Builds the report and writes it as a PDF to [target] (a file the player chose with Android's Save dialog). */
     fun saveStats(context: Context, period: com.agriquest.domain.stats.StatsPeriod, target: Uri) {
         exportStats(period) { report ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                context.contentResolver.openOutputStream(target)?.use { it.write(report.toCsv().toByteArray(Charsets.UTF_8)) }
+                context.contentResolver.openOutputStream(target)?.use { com.agriquest.domain.stats.StatsPdfRenderer.render(report, it) }
                     ?: throw IOException("Couldn't open the file to save.")
             }
             _notificationEvents.emit("Statistics saved: ${report.fileName()}")
@@ -98,11 +98,13 @@ class AgriQuestViewModel(
             val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val folder = java.io.File(context.cacheDir, "stats").apply { mkdirs() }
                 folder.listFiles()?.forEach { it.delete() }   // keep only the latest export
-                java.io.File(folder, report.fileName()).apply { writeText(report.toCsv(), Charsets.UTF_8) }
+                java.io.File(folder, report.fileName()).apply {
+                    outputStream().use { com.agriquest.domain.stats.StatsPdfRenderer.render(report, it) }
+                }
             }
             val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                type = "text/csv"
+                type = "application/pdf"
                 putExtra(android.content.Intent.EXTRA_STREAM, uri)
                 putExtra(android.content.Intent.EXTRA_SUBJECT, report.fileName())
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -116,7 +118,7 @@ class AgriQuestViewModel(
     fun statsFileName(period: com.agriquest.domain.stats.StatsPeriod): String {
         val name = uiState.value.plant.name.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').ifEmpty { "plant" }
         val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-        return "CUAIst_${name}_${period.label.lowercase().replace(' ', '-')}_$date.csv"
+        return "CUAIst_${name}_${period.label.lowercase().replace(' ', '-')}_$date.pdf"
     }
 
     private fun exportStats(period: com.agriquest.domain.stats.StatsPeriod,
