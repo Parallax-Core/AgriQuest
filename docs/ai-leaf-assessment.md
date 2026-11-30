@@ -52,7 +52,11 @@ Remove `agriquest.aiApiKey` from `local.properties` and rebuild, so the app no l
 
 ## Scan types (CUAIst-test)
 
-Before each photo, the app asks **What are you scanning?**: Tomato leaf, Tomato fruit, Eggplant leaf or Eggplant fruit.
+Before each photo, the app asks **What are you scanning?** in a 2×2 grid: Tomato leaf, Tomato fruit, Eggplant leaf and Eggplant fruit.
+
+- **Pulsing clip art:** each tile shows clip art cut from the plant stage art (`res/drawable-nodpi/scan_*.png`, made by `scripts/make-scan-icons.py`).
+- **Tapping a ready tile:** it spins and grows, splatters, and then the camera (or gallery) opens.
+- **Locked tiles:** they shake and show "coming soon".
 
 - Only **Tomato leaf** has a trained model. The other three show "Coming soon" and are never sent, so the app never guesses with the wrong model.
 - The app sends the choice as `scan_type` (e.g. `tomato_leaf`). `assess-leaf` rejects types that aren't ready with HTTP 422. Older apps send no type, which counts as `tomato_leaf`.
