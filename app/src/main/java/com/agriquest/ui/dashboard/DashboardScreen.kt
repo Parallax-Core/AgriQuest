@@ -148,6 +148,19 @@ fun DashboardScreen(
             showConnectGate = false
         }
     }
+    // Download statistics: pick a period, then save as CSV (Android's Save dialog) or share.
+    var exportingStats by remember { mutableStateOf(false) }
+    var savePeriod by remember { mutableStateOf(com.agriquest.domain.stats.StatsPeriod.LAST_7_DAYS) }
+    val statsBusy by viewModel.statsBusy.collectAsStateWithLifecycle()
+    val saveStatsFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) viewModel.saveStats(context, savePeriod, uri)
+    }
+    if (exportingStats) com.agriquest.ui.plant.StatsExportDialog(
+        plantName = uiState.plant.name, busy = statsBusy,
+        onSave = { period -> savePeriod = period; exportingStats = false; saveStatsFile.launch(viewModel.statsFileName(period)) },
+        onShare = { period -> exportingStats = false; viewModel.shareStats(context, period) },
+        onDismiss = { exportingStats = false })
+
     // "Congratulations!" for each finished mission or quiz, one at a time.
     val pendingRewards = remember { androidx.compose.runtime.mutableStateListOf<com.agriquest.domain.model.Reward>() }
     LaunchedEffect(viewModel) { viewModel.rewards.collect { pendingRewards.add(it) } }
@@ -235,7 +248,8 @@ fun DashboardScreen(
             onReplayTutorial = { tutorialStep = 0 },
             wardrobe = wardrobe,
             onBuyOutfit = { GameSounds.play(GameSound.SUCCESS); viewModel.buyOutfit(it) },
-            onToggleOutfit = { GameSounds.play(GameSound.TAP); viewModel.toggleOutfit(it) })
+            onToggleOutfit = { GameSounds.play(GameSound.TAP); viewModel.toggleOutfit(it) },
+            onDownloadStats = { exportingStats = true })
     )
     if (tutorialVisible) TutorialOverlay(
         step = tutorialStep,
@@ -260,7 +274,8 @@ data class ActuatorUi(
     val onReplayTutorial: () -> Unit = {},
     val wardrobe: com.agriquest.domain.model.Wardrobe = com.agriquest.domain.model.Wardrobe(),
     val onBuyOutfit: (String) -> Unit = {},
-    val onToggleOutfit: (String) -> Unit = {}
+    val onToggleOutfit: (String) -> Unit = {},
+    val onDownloadStats: () -> Unit = {}
 )
 
 /**
@@ -304,7 +319,8 @@ fun DashboardScreenContent(
             onSetSowingDate = onSetSowingDate,
             snackbarHostState = snackbarHostState,
             wateringStatus = wateringStatus,
-            onWaterPlant = onWaterPlant
+            onWaterPlant = onWaterPlant,
+            onDownloadStats = actuators.onDownloadStats
         )
         2 -> QuestsScreenContent(
             modifier = modifier,

@@ -5,4 +5,6 @@
     <cache-path
         name="leaf_photos"
         path="leaf_photos/" />
+    <!-- Statistics export (CSV) shared through the share sheet. -->
+    <cache-path name="stats" path="stats/" />
 </paths>

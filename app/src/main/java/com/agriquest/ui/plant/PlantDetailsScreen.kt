@@ -25,7 +25,7 @@ import com.agriquest.ui.theme.*
 fun PlantDetailsScreenContent(modifier: Modifier = Modifier, uiState: AgriQuestUiState = AgriQuestUiState(),
     selectedTab: Int = 1, onTabSelected: (Int) -> Unit = {},
     onAddJournalEntry: (String) -> Unit = {}, onSetSowingDate: (String) -> Unit = {}, snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    wateringStatus: WateringStatus? = null, onWaterPlant: () -> Unit = {}) {
+    wateringStatus: WateringStatus? = null, onWaterPlant: () -> Unit = {}, onDownloadStats: () -> Unit = {}) {
     var editingDate by remember { mutableStateOf(false) }
     var sowingDate by remember(uiState.plant.sowingDate) { mutableStateOf(uiState.plant.sowingDate) }
     var journal by remember { mutableStateOf(false) }
@@ -82,6 +82,7 @@ fun PlantDetailsScreenContent(modifier: Modifier = Modifier, uiState: AgriQuestU
                 Text(if (uiState.plant.healthPercent == null) "Scan a leaf in the AI tab to measure health."
                     else "Health is based on ${uiState.plant.healthScanCount} leaf scan(s) from the last 7 days.",
                     style = MaterialTheme.typography.bodySmall, color = AppTextColor)
+                PixelButton("Download statistics", onDownloadStats, Modifier.fillMaxWidth())
             }
         }
     }

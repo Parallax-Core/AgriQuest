@@ -1,5 +1,11 @@
 package com.agriquest.data.remote
 
+import com.agriquest.domain.model.CropProfile
+import com.agriquest.domain.stats.ActuatorRun
+import com.agriquest.domain.stats.DailySensorStats
+import com.agriquest.domain.stats.QuestRecord
+import com.agriquest.domain.stats.ScanRecord
+
 import com.agriquest.BuildConfig
 import com.agriquest.domain.model.*
 import kotlinx.coroutines.Dispatchers
@@ -202,6 +208,72 @@ class SupabasePlantApi(
         val row = rows("actuator_commands?id=eq.$commandId&select=status,reason").optJSONObject(0)
             ?: throw IOException("The watering request could not be found.")
         return row.getString("status") to row.nullableString("reason")
+    }
+
+    // ------------------------------------------------------------------ statistics export
+
+    private fun isoUtc(millis: Long) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(millis))
+
+    /** "2026-11-30T06:47:04.123+00:00" from the server, shown in phone time as "2026-11-30 14:47". */
+    private fun localTime(iso: String): String {
+        val normalized = iso.replace(Regex("\\.\\d+(?=Z|[+-])"), "").replace("Z", "+00:00")
+        val parsed = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(normalized) }.getOrNull()
+            ?: return iso
+        return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(parsed)
+    }
+
+    private fun JSONObject.floatOrNull(key: String): Float? = if (isNull(key) || !has(key)) null else getDouble(key).toFloat()
+
+    /** One row per day from plant_daily_stats (needs migration 20261130130000). */
+    suspend fun dailyStats(plantId: String, from: Long, to: Long, crop: CropProfile): List<DailySensorStats> {
+        val body = JSONObject().put("p_plant_id", plantId).put("p_from", isoUtc(from)).put("p_to", isoUtc(to))
+            .put("p_tz", TimeZone.getDefault().id)
+            .put("p_soil_min", crop.soilMoisture.start.toDouble()).put("p_soil_max", crop.soilMoisture.endInclusive.toDouble())
+            .put("p_temp_min", crop.airTemperature.start.toDouble()).put("p_temp_max", crop.airTemperature.endInclusive.toDouble())
+            .put("p_humidity_min", crop.humidity.start.toDouble()).put("p_humidity_max", crop.humidity.endInclusive.toDouble())
+            .put("p_light_min", crop.minLightLux.toDouble())
+        val data = JSONArray(request("rpc/plant_daily_stats", "POST", body.toString()))
+        return (0 until data.length()).map { data.getJSONObject(it).let { d ->
+            DailySensorStats(d.getString("day"), d.optLong("readings"),
+                d.floatOrNull("soil_avg"), d.floatOrNull("soil_min"), d.floatOrNull("soil_max"), d.floatOrNull("soil_in_range_pct"),
+                d.floatOrNull("temp_avg"), d.floatOrNull("temp_min"), d.floatOrNull("temp_max"), d.floatOrNull("temp_in_range_pct"),
+                d.floatOrNull("humidity_avg"), d.floatOrNull("humidity_min"), d.floatOrNull("humidity_max"), d.floatOrNull("humidity_in_range_pct"),
+                d.floatOrNull("light_avg"), d.floatOrNull("light_max"), d.floatOrNull("bright_light_pct"),
+                d.floatOrNull("water_level_avg"), d.floatOrNull("water_level_min"))
+        } }
+    }
+
+    /** Water / Fan / Light commands in the period, oldest first (at most 2000). */
+    suspend fun actuatorRuns(plantId: String, from: Long, to: Long): List<ActuatorRun> {
+        val data = rows("actuator_commands?plant_id=eq.${encode(plantId)}&created_at=gte.${encode(isoUtc(from))}" +
+            "&created_at=lt.${encode(isoUtc(to))}&select=actuator,duration_s,status,reason,created_at&order=created_at.asc&limit=2000")
+        return (0 until data.length()).map { data.getJSONObject(it).let { c ->
+            ActuatorRun(localTime(c.getString("created_at")), c.getString("actuator"), c.optInt("duration_s"),
+                c.getString("status"), c.nullableString("reason"))
+        } }
+    }
+
+    /** AI scans saved by assess-leaf in the period, oldest first. Type isn't stored on the server yet. */
+    suspend fun leafScans(plantId: String, from: Long, to: Long): List<ScanRecord> {
+        val data = rows("leaf_scans?plant_id=eq.${encode(plantId)}&created_at=gte.${encode(isoUtc(from))}" +
+            "&created_at=lt.${encode(isoUtc(to))}&select=label,confidence,is_healthy,low_confidence,created_at&order=created_at.asc&limit=2000")
+        return (0 until data.length()).map { data.getJSONObject(it).let { s ->
+            ScanRecord(localTime(s.getString("created_at")), "tomato_leaf", s.getString("label"),
+                s.floatOrNull("confidence")?.times(100f), s.optBoolean("is_healthy"), s.optBoolean("low_confidence"))
+        } }
+    }
+
+    /** Quests and quizzes the account completed in the period (account-wide, not per plant). */
+    suspend fun questsCompleted(from: Long, to: Long): List<QuestRecord> {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val data = rows("quest_progress?user_id=eq.$userFilter&quest_date=gte.${day.format(Date(from))}" +
+            "&quest_date=lte.${day.format(Date(to))}&select=quest_id,quest_date,exp_awarded&order=quest_date.asc&limit=2000")
+        return (0 until data.length()).map { data.getJSONObject(it).let { q ->
+            QuestRecord(q.getString("quest_date"), q.getString("quest_id").let { id ->
+                when (id) { "_daily_quiz" -> "Daily quiz"; "_care_bonus" -> "Care bonus"; else -> id } },
+                q.optInt("exp_awarded"))
+        } }
     }
 
     private suspend fun rows(path: String) = JSONArray(request(path))

@@ -668,6 +668,63 @@ class AgriQuestRepositoryImpl(
         wardrobeStore?.saveWardrobe(updated)
     }
 
+    /**
+     * Builds the statistics export for this plant and [period]. History comes from the server
+     * (every reading, command and scan); if a part isn't available, the phone's own records are used
+     * and the report says so in its notes.
+     */
+    suspend fun buildStatsReport(period: com.agriquest.domain.stats.StatsPeriod): com.agriquest.domain.stats.StatsReport {
+        initialized.await()
+        val (from, to) = period.range()
+        val crop = com.agriquest.domain.model.CropProfile.of(species)
+        val notes = mutableListOf<String>()
+        if (crop.provisional) notes += "${crop.species.label} care ranges are provisional until Table 2.1 is ready."
+        val api = accountApi
+        val plant = plantId
+        suspend fun <T> fromServer(what: String, block: suspend () -> List<T>): List<T>? =
+            if (api == null || plant == null) null
+            else try { block() } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { notes += "$what couldn't be loaded from the server."; null }
+
+        val daily = fromServer("Daily sensor summary") { api!!.dailyStats(plant!!, from, to, crop) }
+            ?: localDailyMoisture(from, to).also {
+                notes += "Daily summary uses this phone's soil moisture record only (one value per day)."
+            }
+        val runs = fromServer("Actuator runs") { api!!.actuatorRuns(plant!!, from, to) } ?: emptyList()
+        val serverScans = fromServer("Scans") { api!!.leafScans(plant!!, from, to) }
+        val scans = if (!serverScans.isNullOrEmpty()) serverScans else localScans(from, to)
+        val quests = fromServer("Quests") { api!!.questsCompleted(from, to) } ?: emptyList()
+        if (api == null) notes += "Simulation or offline: only this phone's records are included."
+        return com.agriquest.domain.stats.StatsReport(
+            appName = "CUAIst", plantName = _plantAvatar.value.name, crop = crop, period = period,
+            fromMillis = from, toMillis = to, generatedMillis = System.currentTimeMillis(),
+            daily = daily, actuatorRuns = runs, scans = scans, quests = quests, notes = notes
+        )
+    }
+
+    private suspend fun localDailyMoisture(from: Long, to: Long): List<com.agriquest.domain.stats.DailySensorStats> {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val first = day.format(Date(from))
+        val last = day.format(Date(to))
+        val days = dataStore?.moistureDaysFlow?.first() ?: memoryMoistureDays.toList()
+        val crop = com.agriquest.domain.model.CropProfile.of(species)
+        return days.filter { it.first in first..last }.map { (date, value) ->
+            com.agriquest.domain.stats.DailySensorStats(date, 1, value, value, value,
+                if (value in crop.soilMoisture) 100f else 0f,
+                null, null, null, null, null, null, null, null, null, null, null, null, null)
+        }
+    }
+
+    private fun localScans(from: Long, to: Long): List<com.agriquest.domain.stats.ScanRecord> {
+        val time = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        return _recentScans.value.mapNotNull { scan ->
+            val takenAt = scan.id.removePrefix("scan_").toLongOrNull() ?: return@mapNotNull null
+            if (takenAt !in from until to) return@mapNotNull null
+            com.agriquest.domain.stats.ScanRecord(time.format(Date(takenAt)), scan.scanType, scan.title,
+                scan.confidence.trimEnd('%').toFloatOrNull(), scan.isHealthy, scan.lowConfidence)
+        }.sortedBy { it.time }
+    }
+
     /** "My plant is [days] days old": sets the sowing date so the game shows the right growth stage. */
     suspend fun confirmPlantAge(days: Int): Boolean {
         if (days !in 0..MAX_PLANT_AGE_DAYS) return false
