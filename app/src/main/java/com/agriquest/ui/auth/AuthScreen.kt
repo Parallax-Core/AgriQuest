@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.agriquest.R
 import com.agriquest.ui.components.AppCard
 import com.agriquest.ui.components.AppText
@@ -82,12 +83,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.aqlogo),
-                contentDescription = "AgriQuest",
-                modifier = Modifier.fillMaxWidth().height(140.dp),
-                contentScale = ContentScale.Fit
-            )
+            com.agriquest.ui.components.CuaistLogo(Modifier.padding(vertical = 24.dp), size = 44.sp)
             AppCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(AppLayout.cardPadding),
@@ -156,7 +152,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
                     AppText(
                         when {
                             signUp && auth.signupPending -> "Enter the verification code sent to ${auth.signupEmail.orEmpty()}."
-                            signUp -> "Join AgriQuest today!"
+                            signUp -> "Join CUAIst today!"
                             else -> "Log In to continue your journey!"
                         }
                     )

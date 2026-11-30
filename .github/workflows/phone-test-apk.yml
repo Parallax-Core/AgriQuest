@@ -1,10 +1,10 @@
 name: Phone test APK
 
-# Builds an installable APK from the phone-test branch for testing on a phone.
+# Builds an installable APK from a test branch (phone-test, CUAIst-test) for testing on a phone.
 # It never publishes to Supabase, so teammates do not get an in-app update.
 on:
   push:
-    branches: [phone-test]
+    branches: [phone-test, CUAIst-test]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -15,12 +15,12 @@ permissions:
   contents: write # needed to create the experimental GitHub release
 
 concurrency:
-  group: agriquest-phone-test
+  group: agriquest-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/phone-test'
+    if: github.ref == 'refs/heads/phone-test' || github.ref == 'refs/heads/CUAIst-test'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -77,7 +77,7 @@ jobs:
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: AgriQuest-phone-test-${{ env.AGRIQUEST_VERSION_CODE }}
+          name: AgriQuest-${{ github.ref_name }}-${{ env.AGRIQUEST_VERSION_CODE }}
           path: release/AgriQuest.apk
           if-no-files-found: error
           retention-days: 14
@@ -87,19 +87,21 @@ jobs:
           CODE: ${{ env.AGRIQUEST_VERSION_CODE }}
           VERSION: ${{ env.AGRIQUEST_VERSION_NAME }}
         run: |
-          tag="phone-test-$CODE"
+          export PREFIX="${GITHUB_REF_NAME,,}"   # phone-test or cuaist-test
+          prefix="$PREFIX"
+          tag="$prefix-$CODE"
           short_sha="$(git rev-parse --short HEAD)"
-          cp release/AgriQuest.apk "release/AgriQuest-experimental-$VERSION.apk"
-          gh release create "$tag" "release/AgriQuest-experimental-$VERSION.apk" \
+          cp release/AgriQuest.apk "release/CUAIst-experimental-$VERSION.apk"
+          gh release create "$tag" "release/CUAIst-experimental-$VERSION.apk" \
             --target "$GITHUB_SHA" \
-            --title "Experimental $VERSION (phone-test @ $short_sha)" \
-            --notes "⚠️ **Experimental build** from the \`phone-test\` branch for testing only. Not an official AgriQuest release, and it is not sent to the app's in-app updates.
+            --title "Experimental $VERSION ($GITHUB_REF_NAME @ $short_sha)" \
+            --notes "⚠️ **Experimental build** from the \`$GITHUB_REF_NAME\` branch for testing only. Not an official CUAIst release, and it is not sent to the app's in-app updates.
 
           Commit: $GITHUB_SHA" \
             --prerelease --latest=false
           # Keep only the 5 newest experimental releases (and their tags).
           gh release list --limit 100 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("phone-test-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+            --jq '[.[] | select(.tagName | startswith(env.PREFIX + "-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
             while read -r old; do gh release delete "$old" --cleanup-tag --yes; done
       - name: Remove signing material
         if: always()

@@ -109,7 +109,7 @@ private fun WateringControls(telemetry: TelemetryData, status: WateringStatus?, 
     }
     PixelButton(if (busy) "Watering..." else "Water Plant", onWaterPlant, Modifier.fillMaxWidth(), enabled = dry && !busy)
     val hint = status?.message
-        ?: if (!dry) "Water Plant unlocks when soil moisture drops below ${TelemetryData.WATERING_THRESHOLD.toInt()}%." else null
+        ?: if (!dry) "Water Plant unlocks when soil moisture drops below ${telemetry.profile.wateringBelow.toInt()}%." else null
     if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall,
         color = if (status?.phase == WateringStatus.Phase.FAILED) warning else AppTextColor)
 }

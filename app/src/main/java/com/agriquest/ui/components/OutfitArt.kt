@@ -33,8 +33,9 @@ fun OutfitImage(outfit: Outfit, size: Dp, modifier: Modifier = Modifier) {
 /** Worn outfits placed on a plant drawn at [plantSize]: hat on top, glasses just below, scarf on the stem. */
 @Composable
 fun BoxScope.OutfitLayer(outfits: List<Outfit>, dayCount: Int, plantSize: Dp) {
-    val top = tomatoTopFraction(dayCount)
-    val stem = tomatoStemFraction(dayCount)
+    val species = LocalPlantSpecies.current
+    val top = tomatoTopFraction(dayCount, species)
+    val stem = tomatoStemFraction(dayCount, species)
     val itemSize = plantSize * 0.3f
     outfits.forEach { outfit ->
         val y = when (outfit.slot) {

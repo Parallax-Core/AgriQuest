@@ -40,7 +40,7 @@ fun PlantAgeDialog(initialDays: Int, maxDays: Int, onConfirm: (Int) -> Unit) {
                     isError = !valid, modifier = Modifier.fillMaxWidth())
                 if (valid) {
                     GrowingTomatoPlant(requireNotNull(days), Modifier.align(Alignment.CenterHorizontally), size = 110.dp)
-                    Text(TomatoLook.forDay(days).description, style = MaterialTheme.typography.labelMedium,
+                    Text(TomatoLook.forDay(requireNotNull(days), LocalPlantSpecies.current).describe(LocalPlantSpecies.current), style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.align(Alignment.CenterHorizontally))
                 } else {
                     Text("Enter a number from 0 to $maxDays.", style = MaterialTheme.typography.labelSmall,

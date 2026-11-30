@@ -23,15 +23,15 @@ import com.agriquest.ui.theme.AppAccentBackground
 import com.agriquest.ui.theme.AppTextColor
 import com.agriquest.ui.theme.InterFontFamily
 
-private data class GrowthStage(val name: String, val duration: String, val strip: Int)
+private data class GrowthStage(val name: String, val strip: Int)
 
 private val Stages = listOf(
-    GrowthStage("Seed\nGermination", "5-10 Days", R.drawable.germination),
-    GrowthStage("Seedling\nStage", "2-4 Weeks", R.drawable.seedling),
-    GrowthStage("Vegetative\nGrowth", "3-4 Weeks", R.drawable.vegetative),
-    GrowthStage("Flowering\nStage", "5-7 Weeks", R.drawable.flowering),
-    GrowthStage("Fruit Set &\nDevelopment", "7-9 Weeks", R.drawable.fruiting),
-    GrowthStage("Ripening &\nHarvesting", "9-12 Weeks", R.drawable.harvest)
+    GrowthStage("Seed\nGermination", R.drawable.germination),
+    GrowthStage("Seedling\nStage", R.drawable.seedling),
+    GrowthStage("Vegetative\nGrowth", R.drawable.vegetative),
+    GrowthStage("Flowering\nStage", R.drawable.flowering),
+    GrowthStage("Fruit Set &\nDevelopment", R.drawable.fruiting),
+    GrowthStage("Ripening &\nHarvesting", R.drawable.harvest)
 )
 
 // The strips are 363 x 33 px pixel art. Circle centres, in strip pixels, measured from the art.
@@ -63,6 +63,9 @@ fun PlantStagesTimeline() {
 /** One label under each circle: the current stage shows its name and duration, the rest just the duration. */
 @Composable
 private fun StageLabels(current: Int, centres: List<Float>, modifier: Modifier) {
+    // Day ranges come from the crop's timeline (CropProfile), so eggplant shows its own schedule.
+    val crop = com.agriquest.domain.model.CropProfile.of(LocalPlantSpecies.current)
+    val durations = com.agriquest.domain.model.PlantGrowthStage.entries.map { crop.timelineText(it) }
     Layout(
         modifier = modifier,
         content = {
@@ -72,11 +75,11 @@ private fun StageLabels(current: Int, centres: List<Float>, modifier: Modifier) 
                         Text(stage.name, color = AppAccentBackground, fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp,
                             textAlign = TextAlign.Center)
-                        Text("(${stage.duration})", color = AppTextColor, fontFamily = InterFontFamily,
+                        Text("(${durations[index]})", color = AppTextColor, fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold, fontSize = 9.sp, textAlign = TextAlign.Center)
                     }
                 } else {
-                    Text("(${stage.duration})", color = AppTextColor, fontFamily = InterFontFamily,
+                    Text("(${durations[index]})", color = AppTextColor, fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold, fontSize = 9.sp, textAlign = TextAlign.Center)
                 }
             }

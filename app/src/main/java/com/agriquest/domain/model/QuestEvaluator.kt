@@ -35,10 +35,10 @@ object QuestEvaluator {
         }
         val m = telemetry.soilMoisture
         credit(QuestGoal.STAY_ONLINE, true)
-        credit(QuestGoal.MOISTURE_ZONE, m.isFinite() && m in TelemetryData.MIN_OPTIMAL_SOIL_MOISTURE..TelemetryData.MAX_OPTIMAL_SOIL_MOISTURE)
+        credit(QuestGoal.MOISTURE_ZONE, m.isFinite() && m in telemetry.profile.soilMoisture)
         credit(QuestGoal.TEMP_ZONE, telemetry.airTemperature.isFinite() && telemetry.isAirTemperatureOptimal)
         credit(QuestGoal.HUMIDITY_ZONE, telemetry.relativeHumidity.isFinite() && telemetry.isHumidityOptimal)
-        credit(QuestGoal.LIGHT_TIME, telemetry.lightIntensity.isFinite() && telemetry.lightIntensity >= TelemetryData.MIN_OPTIMAL_LIGHT_LUX)
+        credit(QuestGoal.LIGHT_TIME, telemetry.lightIntensity.isFinite() && telemetry.lightIntensity >= telemetry.profile.minLightLux)
         val dryNow = telemetry.needsWatering
         val sawDry = state.sawDry || dryNow
         val recovered = state.recovered || (state.sawDry && m.isFinite() && m >= RECOVERED_MOISTURE)
@@ -65,7 +65,7 @@ object QuestEvaluator {
             QuestGoal.WATER_WHEN_DRY -> when {
                 done -> "Watering confirmed"
                 telemetry.needsWatering -> "Soil is dry: water now"
-                else -> "Moisture ${value(telemetry.soilMoisture, "%")} · water when below ${TelemetryData.WATERING_THRESHOLD.toInt()}%"
+                else -> "Moisture ${value(telemetry.soilMoisture, "%")} · water when below ${telemetry.profile.wateringBelow.toInt()}%"
             }
             QuestGoal.RECOVER_FROM_DRY -> when {
                 done -> "Roots recovered"

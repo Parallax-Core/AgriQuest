@@ -59,12 +59,12 @@ fun AppUpdatePrompt(model: AppUpdateViewModel = viewModel()) {
         onDismissRequest = model::dismiss,
         title = { Text("Update available") },
         text = { Column {
-            Text("AgriQuest ${release.versionName} is ready to install.")
+            Text("CUAIst ${release.versionName} is ready to install.")
             if (state.downloading) {
                 LinearProgressIndicator(progress = { state.progress / 100f })
                 Text("Downloading ${state.progress}%")
             }
-            if (state.apk != null) Text("Allow AgriQuest to install updates if Android asks, then tap Install.")
+            if (state.apk != null) Text("Allow CUAIst to install updates if Android asks, then tap Install.")
             state.error?.let { Text(it) }
         } },
         confirmButton = { TextButton(enabled = !state.downloading,

@@ -256,7 +256,7 @@ class AgriQuestRepositoryImpl(
                     memoryLastResetDate = savedLastResetDate
                     _plantSource.value = source
                     if (savedTelemetry != null) {
-                        _telemetryData.value = savedTelemetry
+                        _telemetryData.value = savedTelemetry.copy(crop = species)
                     }
                     if (savedJournal.isNotEmpty()) {
                         _plantAvatar.value = _plantAvatar.value.copy(journalEntries = savedJournal)
@@ -490,7 +490,9 @@ class AgriQuestRepositoryImpl(
     }
 
     /** Every sensor reading (simulated, cloud or Bluetooth) goes through here. */
-    private suspend fun onNewTelemetry(telemetry: TelemetryData) {
+    private suspend fun onNewTelemetry(reading: TelemetryData) {
+        // Tag readings with this plant's crop, so its own care ranges (CropProfile) apply.
+        val telemetry = reading.copy(crop = species)
         _telemetryData.value = telemetry
         dataStore?.saveTelemetryData(telemetry)
         recordMoisture(telemetry)
@@ -614,7 +616,7 @@ class AgriQuestRepositoryImpl(
     }
 
     private fun calculateLevelAndStage(): Triple<Int, PlantGrowthStage, Int> {
-        val estimated = PlantGrowthStage.fromDays(calculateDaysBetween(trackingStart, getTodayDateString()).toInt().coerceAtLeast(0))
+        val estimated = PlantGrowthStage.fromDays(calculateDaysBetween(trackingStart, getTodayDateString()).toInt().coerceAtLeast(0), species)
         val stage = detectedStage?.takeIf { it.stageLevel > estimated.stageLevel } ?: estimated
         return Triple(stage.stageLevel, stage, stage.maxXp)
     }
@@ -845,7 +847,7 @@ class AgriQuestRepositoryImpl(
 
         // 1. Restores soil moisture by +4% VWC (capped at 30%)
         val updatedTelemetry = simulationEngine.restoreMoistureFromPump(_telemetryData.value)
-        _telemetryData.value = updatedTelemetry
+        _telemetryData.value = updatedTelemetry.copy(crop = species)
         dataStore?.saveTelemetryData(updatedTelemetry)
         val updatedMoisture = updatedTelemetry.soilMoisture
 

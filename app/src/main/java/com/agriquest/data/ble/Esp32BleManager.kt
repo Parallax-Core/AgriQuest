@@ -84,7 +84,7 @@ class Esp32BleManager(
         override fun onScanResult(callbackType: Int, result: ScanResult?) {
             result?.device?.let { device ->
                 val deviceName = try { device.name ?: "ESP32" } catch (_: SecurityException) { "ESP32" }
-                if (deviceName.contains("ESP32", ignoreCase = true) || deviceName.contains("AgriQuest", ignoreCase = true)) {
+                if (deviceName.contains("ESP32", ignoreCase = true) || deviceName.contains("AgriQuest", ignoreCase = true) || deviceName.contains("CUAIst", ignoreCase = true)) {
                     val discovered = Esp32DiscoveredDevice(deviceName, device.address, SERVICE_UUID.toString(), result.rssi)
                     _discoveredDevices.value = _discoveredDevices.value.filterNot { it.macAddress == discovered.macAddress } + discovered
                     if (connectOnDiscovery) {

@@ -57,7 +57,7 @@ class TelemetrySimulationEngine(
         current: TelemetryData,
         restoreAmount: Float = DEFAULT_PUMP_RESTORE_AMOUNT
     ): TelemetryData {
-        val updatedMoisture = (current.soilMoisture + restoreAmount).coerceAtMost(TelemetryData.MAX_OPTIMAL_SOIL_MOISTURE)
+        val updatedMoisture = (current.soilMoisture + restoreAmount).coerceAtMost(current.profile.soilMoisture.endInclusive)
         return current.copy(soilMoisture = roundToSingleDecimal(updatedMoisture))
     }
 

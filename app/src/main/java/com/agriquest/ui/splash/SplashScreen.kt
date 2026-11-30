@@ -77,17 +77,8 @@ fun SplashScreen(
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Upper Middle: Logo `aqlogo.png`
-            Image(
-                painter = painterResource(id = R.drawable.aqlogo),
-                contentDescription = "AgriQuest Logo",
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .widthIn(max = 380.dp)
-                    .padding(top = 40.dp)
-                    .scale(3.5f),
-                contentScale = ContentScale.Fit
-            )
+            // Upper Middle: CUAIst text logo (replace with the logo image when the team has one)
+            com.agriquest.ui.components.CuaistLogo(Modifier.padding(top = 40.dp))
 
             // Bottom Section: Animated Play Button
             val infiniteTransition = rememberInfiniteTransition(label = "pulse")

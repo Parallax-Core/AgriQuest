@@ -80,6 +80,9 @@ enum class PlantGrowthStage(
         const val EXPECTED_HARVEST_DAY = 120
         fun fromDays(days: Int): PlantGrowthStage = entries.lastOrNull { days >= it.startDay } ?: GERMINATION
 
+        /** Growth stage for a plant of this crop and age, from its CropProfile timeline. */
+        fun fromDays(days: Int, species: PlantSpecies): PlantGrowthStage = CropProfile.of(species).stageForDay(days)
+
         fun fromLevel(level: Int): PlantGrowthStage {
             return entries[level.coerceIn(0, entries.lastIndex)]
         }

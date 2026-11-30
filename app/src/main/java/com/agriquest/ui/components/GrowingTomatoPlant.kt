@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.agriquest.R
 import com.agriquest.domain.model.PlantSpecies
+import com.agriquest.domain.model.CropProfile
+import com.agriquest.domain.model.PlantGrowthStage
 
 /** The kind of plant being shown (Plant A or B). Provided once for the whole dashboard. */
 val LocalPlantSpecies = staticCompositionLocalOf { PlantSpecies.TOMATO }
@@ -55,15 +57,18 @@ enum class TomatoLook(val description: String, val imageRes: Int, val topFractio
         /** Soil line in every stage image, as a fraction of its height. */
         const val SOIL_FRACTION = 0.867f
 
-        /** Follows the growth timeline in PlantGrowthStage (days since sowing). */
-        fun forDay(day: Int): TomatoLook = when {
-            day <= 4 -> SEED
-            day <= 9 -> SPROUT
-            day <= 27 -> SEEDLING
-            day <= 55 -> VEGETATIVE
-            day <= 69 -> FLOWERING
-            day <= 104 -> GREEN_FRUIT
-            else -> RIPE_FRUIT
+        /** Follows the crop's growth timeline (CropProfile, days since sowing). */
+        fun forDay(day: Int, species: PlantSpecies = PlantSpecies.TOMATO): TomatoLook {
+            val crop = CropProfile.of(species)
+            return when {
+                day <= crop.seedOnlyUntilDay -> SEED
+                day < crop.startDay(PlantGrowthStage.SEEDLING_SPROUT) -> SPROUT
+                day < crop.startDay(PlantGrowthStage.VEGETATIVE_LEAFY) -> SEEDLING
+                day < crop.startDay(PlantGrowthStage.FLOWERING) -> VEGETATIVE
+                day < crop.startDay(PlantGrowthStage.FRUITING_HARVEST) -> FLOWERING
+                day < crop.startDay(PlantGrowthStage.RIPENING) -> GREEN_FRUIT
+                else -> RIPE_FRUIT
+            }
         }
     }
 }
@@ -75,8 +80,8 @@ enum class TomatoLook(val description: String, val imageRes: Int, val topFractio
 @Composable
 fun GrowingTomatoPlant(dayCount: Int, modifier: Modifier = Modifier, size: Dp = 140.dp) {
     val day = dayCount.coerceAtLeast(0)
-    val look = TomatoLook.forDay(day)
     val species = LocalPlantSpecies.current
+    val look = TomatoLook.forDay(day, species)
     Image(
         bitmap = ImageBitmap.imageResource(look.image(species)),
         contentDescription = "Day $day: ${look.describe(species)}",
@@ -87,10 +92,12 @@ fun GrowingTomatoPlant(dayCount: Int, modifier: Modifier = Modifier, size: Dp = 
 }
 
 /** Where the top of the plant is, as a fraction of the drawing's height (0 = top edge). Used to place outfits. */
-fun tomatoTopFraction(dayCount: Int): Float = TomatoLook.forDay(dayCount.coerceAtLeast(0)).topFraction
+fun tomatoTopFraction(dayCount: Int, species: PlantSpecies = PlantSpecies.TOMATO): Float =
+    TomatoLook.forDay(dayCount.coerceAtLeast(0), species).topFraction
 
 /** Height from the soil to the top of the plant, as a fraction of the drawing's height. */
-fun tomatoStemFraction(dayCount: Int): Float = TomatoLook.SOIL_FRACTION - tomatoTopFraction(dayCount)
+fun tomatoStemFraction(dayCount: Int, species: PlantSpecies = PlantSpecies.TOMATO): Float =
+    TomatoLook.SOIL_FRACTION - tomatoTopFraction(dayCount, species)
 
 @Preview(showBackground = true, widthDp = 420, heightDp = 300)
 @Composable

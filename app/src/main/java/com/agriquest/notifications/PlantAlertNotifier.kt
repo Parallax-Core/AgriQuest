@@ -43,7 +43,7 @@ object PlantAlertNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_water_drop)
             .setContentTitle("$plantName needs water")
-            .setContentText("Soil moisture is $moisturePercent%. Open AgriQuest and tap Water Plant.")
+            .setContentText("Soil moisture is $moisturePercent%. Open CUAIst and tap Water.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .apply { if (tapAction != null) setContentIntent(tapAction) }
@@ -74,11 +74,11 @@ object PlantAlertNotifier {
         val tapAction = openApp?.let {
             PendingIntent.getActivity(context, 1, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-        val text = if (daysAway <= 1) "You haven't played today. Your quests and quiz are waiting!"
+        val text = if (daysAway <= 1) "You haven't played CUAIst today. Your quests and quiz are waiting!"
             else "You've been away for $daysAway days. Come back and check your plant!"
         val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_water_drop)
-            .setContentTitle("Your tomato misses you! 🍅")
+            .setContentTitle("Your plant misses you! 🌱")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
